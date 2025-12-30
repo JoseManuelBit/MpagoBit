@@ -1,0 +1,71 @@
+# ================================================
+# .gitignore para MPagoBit - MercadoPago Integration
+# ================================================
+
+# Archivos de configuración sensibles
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Logs del servicio
+logs/
+*.log
+
+# QR generados (se generan automáticamente)
+qr_generados/
+*.bmp
+
+# Certificados SSL
+ssl/
+*.key
+*.crt
+*.pem
+
+# NSSM (se descarga automáticamente)
+nssm/
+*.zip
+
+# Archivos temporales
+*.tmp
+*.temp
+.cache/
+
+# Distribución
+dist/
+
+# IDE / Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Backups
+*.bak
+*.backup
+
+# Oracle Instant Client (no subir binarios)
+oracle/
+instantclient*/
+
+# Archivos de testing
+test-results/
+coverage/
+
+# Build outputs
+build/
+out/

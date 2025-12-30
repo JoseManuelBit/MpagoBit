@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Pago - Webhook MercadoPago</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+        
+        .container {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            max-width: 550px;
+            width: 100%;
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 22px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+        
+        .info {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 11px;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 4px;
+            color: #333;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .resultado {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            font-size: 13px;
+        }
+        
+        .resultado.exito {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            display: block;
+        }
+        
+        .resultado.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            display: block;
+        }
+        
+        .resultado h3 {
+            margin-bottom: 10px;
+        }
+        
+        .estado-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .estado-approved {
+            background: #28a745;
+            color: white;
+        }
+        
+        .estado-pending {
+            background: #ffc107;
+            color: #000;
+        }
+        
+        .estado-rejected {
+            background: #dc3545;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Simulador de Pago</h1>
+        <p class="subtitle">Simula notificaciones de webhook de MercadoPago</p>
+        
+        <div class="info">
+            ⚠️ <strong>Solo para pruebas:</strong> Esta página simula webhooks de MercadoPago para probar el flujo sin hacer pagos reales.
+        </div>
+        
+        <form id="formSimular">
+            <div class="form-group">
+                <label for="nroInterno">🔢 Número Interno</label>
+                <input type="text" id="nroInterno" required placeholder="Ej: 16226251">
+            </div>
+            
+            <div class="form-group">
+                <label for="estado">📊 Estado del Pago</label>
+                <select id="estado" required>
+                    <option value="approved">✅ approved - Aprobado</option>
+                    <option value="pending">⏳ pending - Pendiente</option>
+                    <option value="in_process">🔄 in_process - En proceso</option>
+                    <option value="in_mediation">⚖️ in_mediation - En disputa</option>
+                    <option value="rejected">❌ rejected - Rechazado</option>
+                    <option value="cancelled">🚫 cancelled - Cancelado</option>
+                    <option value="refunded">💰 refunded - Reembolsado</option>
+                    <option value="charged_back">⚠️ charged_back - Contracargo</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="tipoPago">💳 Tipo de Pago</label>
+                <select id="tipoPago" required>
+                    <option value="credit_card">💳 Tarjeta de Crédito</option>
+                    <option value="debit_card">💳 Tarjeta de Débito</option>
+                    <option value="ticket">🎫 Efectivo</option>
+                    <option value="bank_transfer">🏦 Transferencia</option>
+                    <option value="atm">🏧 Cajero</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="medioPago">🏦 Medio de Pago</label>
+                <select id="medioPago" required>
+                    <option value="visa">Visa</option>
+                    <option value="master">Mastercard</option>
+                    <option value="amex">Amex</option>
+                    <option value="naranja">Naranja</option>
+                    <option value="cabal">Cabal</option>
+                    <option value="rapipago">Rapipago</option>
+                    <option value="pagofacil">Pago Fácil</option>
+                </select>
+            </div>
+            
+            <button type="submit" id="btnSimular">🚀 Simular Pago</button>
+        </form>
+        
+        <div class="resultado" id="resultado"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://dev.bit.com.ar:3000/api/pagos/webhook';
+        
+        // Leer parámetro nroInterno de la URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const nroInternoParam = urlParams.get('nroInterno');
+        
+        // Si viene el parámetro, llenar y deshabilitar el campo
+        if (nroInternoParam) {
+            const inputNroInterno = document.getElementById('nroInterno');
+            inputNroInterno.value = nroInternoParam;
+            inputNroInterno.setAttribute('readonly', 'readonly');
+            inputNroInterno.style.backgroundColor = '#e9ecef';
+            inputNroInterno.style.cursor = 'not-allowed';
+            
+            // Agregar mensaje informativo
+            const subtitle = document.querySelector('.subtitle');
+            subtitle.innerHTML = `Simulando webhook para NROINTERNO: <strong>${nroInternoParam}</strong>`;
+        }
+        
+        document.getElementById('formSimular').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btnSimular = document.getElementById('btnSimular');
+            const resultado = document.getElementById('resultado');
+            
+            const nroInterno = document.getElementById('nroInterno').value;
+            const estado = document.getElementById('estado').value;
+            const tipoPago = document.getElementById('tipoPago').value;
+            const medioPago = document.getElementById('medioPago').value;
+            
+            btnSimular.disabled = true;
+            resultado.style.display = 'none';
+            resultado.className = 'resultado';
+            
+            try {
+                // Simular webhook de MercadoPago con estructura completa
+                const webhookData = {
+                    action: 'payment.updated',
+                    data: {
+                        id: `SIM-${Date.now()}` // ID simulado
+                    },
+                    // Datos adicionales para identificar internamente
+                    __simulacion: true,
+                    __nroInterno: nroInterno,
+                    __estado: estado,
+                    __payment_data: {
+                        id: `SIM-${Date.now()}`,
+                        status: estado,
+                        payment_type_id: tipoPago,
+                        payment_method_id: medioPago,
+                        transaction_amount: 0,
+                        date_created: new Date().toISOString(),
+                        date_approved: estado === 'approved' ? new Date().toISOString() : null,
+                        external_reference: nroInterno
+                    }
+                };
+                
+                console.log('📤 Enviando webhook simulado:', webhookData);
+                
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(webhookData)
+                });
+                
+                const responseText = await response.text();
+                
+                if (response.ok) {
+                    const estadoEmojis = {
+                        'approved': '✅',
+                        'pending': '⏳',
+                        'in_process': '🔄',
+                        'in_mediation': '⚖️',
+                        'rejected': '❌',
+                        'cancelled': '🚫',
+                        'refunded': '💰',
+                        'charged_back': '⚠️'
+                    };
+                    
+                    const estadoNombres = {
+                        'approved': 'Aprobado',
+                        'pending': 'Pendiente',
+                        'in_process': 'En Proceso',
+                        'in_mediation': 'En Mediación',
+                        'rejected': 'Rechazado',
+                        'cancelled': 'Cancelado',
+                        'refunded': 'Reembolsado',
+                        'charged_back': 'Contracargo'
+                    };
+                    
+                    const tipoNombres = {
+                        'credit_card': 'Tarjeta de Crédito',
+                        'debit_card': 'Tarjeta de Débito',
+                        'ticket': 'Efectivo',
+                        'bank_transfer': 'Transferencia',
+                        'atm': 'Cajero'
+                    };
+                    
+                    const estadoBadgeClass = 
+                        estado === 'approved' ? 'estado-approved' :
+                        estado === 'rejected' || estado === 'cancelled' || estado === 'charged_back' ? 'estado-rejected' :
+                        'estado-pending';
+                    
+                    const estadoTexto = `${estadoEmojis[estado]} ${estadoNombres[estado]}`;
+                    
+                    resultado.className = 'resultado exito';
+                    resultado.innerHTML = `
+                        <h3>✅ Webhook Simulado Enviado</h3>
+                        <p><strong>NROINTERNO:</strong> ${nroInterno}</p>
+                        <p><strong>Estado simulado:</strong> 
+                            <span class="estado-badge ${estadoBadgeClass}">${estadoTexto}</span>
+                        </p>
+                        <p><strong>Tipo de Pago:</strong> ${tipoNombres[tipoPago]}</p>
+                        <p><strong>Medio de Pago:</strong> ${medioPago.toUpperCase()}</p>
+                        <p style="margin-top: 10px; font-size: 11px; color: #666;">
+                            Estado actualizado en base de datos con JSON de pago simulado.
+                        </p>
+                    `;
+                } else {
+                    throw new Error(responseText || 'Error desconocido');
+                }
+                
+            } catch (error) {
+                resultado.className = 'resultado error';
+                resultado.innerHTML = `
+                    <h3>❌ Error al Simular</h3>
+                    <p><strong>Mensaje:</strong> ${error.message}</p>
+                    <div style="margin-top: 10px; padding: 8px; background: #fff3cd; border-left: 3px solid #ffc107; font-size: 11px;">
+                        <strong>Verificar:</strong> Servidor corriendo • NROINTERNO existe • Conexión a Oracle
+                    </div>
+                `;
+            } finally {
+                btnSimular.disabled = false;
+                resultado.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
