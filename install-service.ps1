@@ -100,7 +100,7 @@ if (-not (Test-Path $nssmExe)) {
 
 Write-Host "[INFO] Instalando servicio con NSSM..." -ForegroundColor Yellow
 
-& $nssmExe install $serviceName $nodeExe $serverScript
+& $nssmExe install $serviceName $nodeExe "--openssl-legacy-provider" $serverScript
 & $nssmExe set $serviceName AppDirectory $scriptPath
 & $nssmExe set $serviceName DisplayName $serviceDisplayName
 & $nssmExe set $serviceName Description $serviceDescription

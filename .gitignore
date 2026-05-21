@@ -69,3 +69,8 @@ coverage/
 # Build outputs
 build/
 out/
+
+# Secretos y certificados
+cert/*.pfx
+cert/*Pass*.txt
+qc
